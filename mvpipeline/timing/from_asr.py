@@ -16,10 +16,18 @@ def words_to_cues(
     words: list[dict],
     max_chars: int = 22,
     max_dur: float = 6.0,
-    max_gap: float = 0.8,
+    max_gap: float = 0.5,
+    pause_dur: float = 0.5,
     sep: str = "",
 ) -> list[Cue]:
-    """word列 -> Cue列。各wordは start/end を持つ想定(欠損はスキップ)。"""
+    """word列 -> Cue列。各wordは start/end を持つ想定(欠損はスキップ)。
+
+    分割の主信号は「ポーズ」。WhisperX の整列は word 間にギャップを作らず、
+    無音は直前トークンの尺に吸収されるため、ポーズは2通りで検出する:
+      - 次wordとの無音ギャップ > max_gap (ギャップを残すASR向け)
+      - この word 自体の尺 >= pause_dur (尺に吸収されるWhisperX向け)
+    max_chars/max_dur はポーズが来ない長尺を防ぐキャップ。seg_end も改行点。
+    """
     cues: list[Cue] = []
     buf: list[str] = []
     cur_start: float | None = None
@@ -52,8 +60,12 @@ def words_to_cues(
 
         buf.append(word)
         prev_end = end
-        # 文末記号(トークナイザが句読点を残す場合)か、ASRのsegment境界で強制改行
-        if (word and word[-1] in _SENTENCE_END) or w.get("seg_end"):
+        # 文末記号 / segment境界 / この語が長い(=末尾に無音を吸収)なら改行
+        if (
+            (word and word[-1] in _SENTENCE_END)
+            or w.get("seg_end")
+            or (end - start) >= pause_dur
+        ):
             flush(end)
             prev_end = end
 

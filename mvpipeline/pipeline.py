@@ -34,15 +34,24 @@ def run_tts_telop(
     outdir: str | Path = "out",
     background: str | Path | None = None,
     burn: bool = True,
+    split_sentences: bool = True,
+    split_comma: bool = False,
 ) -> TelopResult:
-    """系統A: 台本行 -> 音声 + テロップ + (任意で)動画。"""
+    """系統A: 台本行 -> 音声 + テロップ + (任意で)動画。
+
+    split_sentences=True で各行を句点(。!?)で文分割し、句読点位置でテロップを割る。
+    """
     from .audio import concat_wavs, wav_duration
     from .render.ffmpeg import render_telop
     from .subtitle.ass import write_ass, write_srt
+    from .text import split_units
     from .timing.from_query import build_subtitle
     from .tts import get_engine
 
-    lines = [ln.strip() for ln in lines if ln.strip()]
+    if split_sentences:
+        lines = split_units(lines, split_comma=split_comma)
+    else:
+        lines = [ln.strip() for ln in lines if ln.strip()]
     if not lines:
         raise ValueError("script is empty")
 
@@ -80,8 +89,12 @@ def run_voice_subtitle(
     outdir: str | Path = "out",
     burn: bool = True,
     max_chars: int = 22,
+    pause_gap: float = 0.5,
 ) -> SubtitleResult:
-    """系統B: 人声メディア -> 字幕 + (動画なら)焼き込み。"""
+    """系統B: 人声メディア -> 字幕 + (動画なら)焼き込み。
+
+    pause_gap: word間の無音がこの秒数を超えたら改行(文境界の近似)。
+    """
     from .asr import transcribe_words
     from .render.ffmpeg import burn_subtitle, extract_audio
     from .subtitle.ass import write_ass, write_srt
@@ -94,7 +107,10 @@ def run_voice_subtitle(
     wav = extract_audio(media, outdir / "asr_input.wav")
     words = transcribe_words(wav, model=model, language=language)
 
-    sub = Subtitle(cues=words_to_cues(words, max_chars=max_chars))
+    # 一つの「ポーズ」つまみで、ギャップ検出と尺吸収検出の両方を駆動する
+    sub = Subtitle(
+        cues=words_to_cues(words, max_chars=max_chars, max_gap=pause_gap, pause_dur=pause_gap)
+    )
     ass_path = write_ass(sub, outdir / "sub.ass")
     srt_path = write_srt(sub, outdir / "sub.srt")
 

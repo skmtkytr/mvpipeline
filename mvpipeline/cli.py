@@ -7,6 +7,12 @@ from typing import Optional
 
 import typer
 
+from .hfcache import ensure_hf_cache
+
+# gradio/whisperx(=huggingface_hub) を import する前に HF キャッシュ先を確定させる。
+# 既定が root 所有等で書けない場合のみ書ける場所へ退避する。
+_HF_FALLBACK = ensure_hf_cache()
+
 app = typer.Typer(add_completion=False, help="Linux video pipeline (TTS telop / voice subtitle)")
 
 
@@ -20,6 +26,8 @@ def tts_telop(
     outdir: Path = typer.Option(Path("out"), help="出力先"),
     background: Optional[Path] = typer.Option(None, help="背景動画/画像(未指定は単色)"),
     burn: bool = typer.Option(True, help="動画へ焼き込むか"),
+    split_sentences: bool = typer.Option(True, help="句点(。!?)で文分割してテロップ化"),
+    split_comma: bool = typer.Option(False, help="読点(、)でも分割する"),
 ) -> None:
     from .pipeline import run_tts_telop
 
@@ -33,6 +41,8 @@ def tts_telop(
         outdir=outdir,
         background=background,
         burn=burn,
+        split_sentences=split_sentences,
+        split_comma=split_comma,
     )
     typer.echo(f"audio: {res.audio}\nass:   {res.ass}")
     if res.video:
@@ -46,12 +56,21 @@ def voice_subtitle(
     language: str = typer.Option("ja", help="言語コード"),
     outdir: Path = typer.Option(Path("out"), help="出力先"),
     burn: bool = typer.Option(True, help="元動画へ焼き込むか"),
-    max_chars: int = typer.Option(22, help="1行の最大文字数"),
+    max_chars: int = typer.Option(22, help="1行の最大文字数(キャップ)"),
+    pause_gap: float = typer.Option(0.5, help="この秒数を超える無音で改行(文境界の近似)"),
 ) -> None:
+    if _HF_FALLBACK:
+        typer.echo(f"[hfcache] HF_HOME -> {_HF_FALLBACK} (既定が書込不可のため退避)", err=True)
     from .pipeline import run_voice_subtitle
 
     res = run_voice_subtitle(
-        media, model=model, language=language, outdir=outdir, burn=burn, max_chars=max_chars
+        media,
+        model=model,
+        language=language,
+        outdir=outdir,
+        burn=burn,
+        max_chars=max_chars,
+        pause_gap=pause_gap,
     )
     typer.echo(f"ass: {res.ass}  ({len(res.subtitle.cues)} cues)")
     if res.video:
@@ -65,6 +84,8 @@ def gui(
     share: bool = typer.Option(False, help="Gradio共有リンクを作る"),
 ) -> None:
     """簡易 web GUI を起動(要 extras: gui)。"""
+    if _HF_FALLBACK:
+        typer.echo(f"[hfcache] HF_HOME -> {_HF_FALLBACK} (既定が書込不可のため退避)", err=True)
     from .gui import launch
 
     launch(host=host, port=port, share=share)
