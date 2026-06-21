@@ -37,7 +37,7 @@ def _speaker_choices(engine_name: str, base_url: str):
     return gr.update(choices=choices, value=value), f"✓ {len(choices)} styles"
 
 
-def _gen_telop(script, engine_name, speaker, base_url, gap, background):
+def _gen_telop(script, engine_name, speaker, base_url, gap, background, split_sentences):
     import gradio as gr
 
     if not (script or "").strip():
@@ -50,6 +50,7 @@ def _gen_telop(script, engine_name, speaker, base_url, gap, background):
         gap=float(gap),
         background=background or None,
         burn=True,
+        split_sentences=bool(split_sentences),
     )
     return (
         str(res.audio),
@@ -59,7 +60,7 @@ def _gen_telop(script, engine_name, speaker, base_url, gap, background):
     )
 
 
-def _gen_subtitle(media, model, language, max_chars, burn):
+def _gen_subtitle(media, model, language, max_chars, pause_gap, burn):
     import gradio as gr
 
     if not media:
@@ -69,6 +70,7 @@ def _gen_subtitle(media, model, language, max_chars, burn):
         model=model,
         language=language,
         max_chars=int(max_chars),
+        pause_gap=float(pause_gap),
         burn=burn,
     )
     return (
@@ -100,6 +102,7 @@ def build_app():
                         a_refresh = gr.Button("話者を取得", scale=0)
                     a_status = gr.Markdown("")
                     a_gap = gr.Slider(0.0, 2.0, value=0.3, step=0.05, label="クリップ間の無音(秒)")
+                    a_split = gr.Checkbox(value=True, label="句点(。!?)で文分割してテロップ化")
                     a_bg = gr.File(label="背景動画/画像（任意）", type="filepath")
                     a_run = gr.Button("生成", variant="primary")
                 with gr.Column():
@@ -114,7 +117,7 @@ def build_app():
             a_engine.change(_speaker_choices, [a_engine, a_base], [a_speaker, a_status])
             a_run.click(
                 _gen_telop,
-                [a_script, a_engine, a_speaker, a_base, a_gap, a_bg],
+                [a_script, a_engine, a_speaker, a_base, a_gap, a_bg, a_split],
                 [a_audio, a_video, a_ass, a_table],
             )
 
@@ -127,7 +130,10 @@ def build_app():
                         value="large-v3", label="Whisperモデル",
                     )
                     b_lang = gr.Textbox(label="言語コード", value="ja")
-                    b_chars = gr.Slider(8, 40, value=22, step=1, label="1行の最大文字数")
+                    b_chars = gr.Slider(8, 40, value=22, step=1, label="1行の最大文字数(キャップ)")
+                    b_pause = gr.Slider(
+                        0.2, 1.5, value=0.5, step=0.05, label="改行する無音の長さ(秒)"
+                    )
                     b_burn = gr.Checkbox(value=True, label="元動画へ焼き込む")
                     b_run = gr.Button("文字起こし＆字幕生成", variant="primary")
                 with gr.Column():
@@ -140,7 +146,7 @@ def build_app():
 
             b_run.click(
                 _gen_subtitle,
-                [b_media, b_model, b_lang, b_chars, b_burn],
+                [b_media, b_model, b_lang, b_chars, b_pause, b_burn],
                 [b_video, b_ass, b_srt, b_table],
             )
 
