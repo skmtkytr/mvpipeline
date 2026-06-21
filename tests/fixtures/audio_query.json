@@ -1,0 +1,29 @@
+{
+  "accent_phrases": [
+    {
+      "moras": [
+        {"text": "コ", "consonant": "k", "consonant_length": 0.05, "vowel": "o", "vowel_length": 0.10, "pitch": 5.0},
+        {"text": "ン", "consonant": null, "consonant_length": null, "vowel": "N", "vowel_length": 0.15, "pitch": 5.0}
+      ],
+      "accent": 1,
+      "pause_mora": {"text": "、", "consonant": null, "consonant_length": null, "vowel": "pau", "vowel_length": 0.30, "pitch": 0.0},
+      "is_interrogative": false
+    },
+    {
+      "moras": [
+        {"text": "ハ", "consonant": "h", "consonant_length": 0.05, "vowel": "a", "vowel_length": 0.10, "pitch": 5.0}
+      ],
+      "accent": 1,
+      "pause_mora": null,
+      "is_interrogative": false
+    }
+  ],
+  "speedScale": 1.0,
+  "pitchScale": 0.0,
+  "intonationScale": 1.0,
+  "volumeScale": 1.0,
+  "prePhonemeLength": 0.10,
+  "postPhonemeLength": 0.10,
+  "outputSamplingRate": 24000,
+  "outputStereo": false
+}

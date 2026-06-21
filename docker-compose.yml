@@ -1,0 +1,24 @@
+# TTSエンジンを常駐させる。系統A は HTTP API 経由でここを叩く。
+# 起動: docker compose up -d voicevox  /  docker compose up -d aivisspeech
+services:
+  voicevox:
+    image: voicevox/voicevox_engine:cpu-latest
+    ports:
+      - "50021:50021"
+    restart: unless-stopped
+
+  aivisspeech:
+    image: ghcr.io/aivis-project/aivisspeech-engine:cpu-latest
+    ports:
+      - "10101:10101"
+    restart: unless-stopped
+
+  # GPUでVOICEVOXを回したい場合の例(任意・要 nvidia-container-toolkit):
+  # voicevox-gpu:
+  #   image: voicevox/voicevox_engine:nvidia-latest
+  #   ports: ["50021:50021"]
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - capabilities: [gpu]
