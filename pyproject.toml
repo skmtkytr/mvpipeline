@@ -15,7 +15,9 @@ asr = [
     "whisperx>=3.1",
 ]
 gui = [
-    "gradio>=4",
+    # whisperx が huggingface-hub<1.0 を pin するため、hub>=1.2 を要求する
+    # gradio 6+ とは同一env で両立しない。hub<1.0 を許容する gradio に上限を付ける。
+    "gradio>=4,<6",
 ]
 dev = [
     "pytest>=8",
